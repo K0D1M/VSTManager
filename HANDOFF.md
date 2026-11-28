@@ -184,15 +184,15 @@ No automated tests exist. Changes were verified by:
 ---
 
 ## 8. Repo state
-All work up to this handoff is committed on branch `VstManager.Ui` (tracks `origin/avalonia`),
-**not pushed**. The old `/build` ignore rule was removed, so the icon pipeline
-(`build/make-icon.py`, `build/app-icon-master.png`) is now tracked. Publish output stays
-ignored via `/artifacts`.
+Single branch: `main` (tracks `origin/main`). The former `avalonia` branch (which existed to run
+the WPF and Avalonia UIs side by side on the shared Core) was fast-forwarded into `main` once
+the WPF app was dropped. The icon pipeline (`build/make-icon.py`, `build/app-icon-master.png`)
+is tracked; publish output lives under `bin/` and stays ignored.
 
 ---
 
 ## 9. Next steps (suggested, in priority order)
-1. **Push** `VstManager.Ui` → `origin/avalonia` when the user asks (committed locally only).
+1. **GitHub release** for 1.8.5 (latest published release is still v1.7.0, the WPF build).
 2. **Folder emoji** in sidebar rows (currently colour square only) — user's choice.
 3. **Align counts** (sidebar "Updates available" vs status line) if the user wants one number.
 4. **Clear remaining current-version pins** in bulk (offer a Settings → Data action), or leave
