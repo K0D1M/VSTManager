@@ -44,6 +44,34 @@ public class ExclusionListService
         SaveLocalOverride();
     }
 
+    /// <summary>
+    /// The file names the user removed from scanning, sorted — everything excluded except the
+    /// list shipped with the app, which can't be restored (it would come back on the next load).
+    /// </summary>
+    public IReadOnlyList<string> UserExclusions
+    {
+        get
+        {
+            var bundled = new HashSet<string>(LoadBundled(), StringComparer.OrdinalIgnoreCase);
+            return _excludedFileNames
+                .Where(n => !bundled.Contains(n))
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+    }
+
+    /// <summary>Puts a removed file back on the scan list. False when it wasn't excluded.</summary>
+    public bool Restore(string fileName)
+    {
+        if (!_excludedFileNames.Remove(fileName))
+        {
+            return false;
+        }
+
+        SaveLocalOverride();
+        return true;
+    }
+
     private static List<string> LoadBundled()
     {
         var assembly = Assembly.GetExecutingAssembly();

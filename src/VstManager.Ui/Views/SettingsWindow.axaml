@@ -273,6 +273,36 @@
                             </ItemsControl>
                         </Border>
 
+                        <!-- Undo for "Remove from scanning" / "Not a plugin": exclusions are by file
+                             name, wherever the file sits. Restore rescans so it shows up again. -->
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="sectionHeader" Text="Removed from Scanning" />
+                            <TextBlock Classes="subtitle" TextWrapping="Wrap"
+                                       Text="Files you removed from a plugin's Files tab or marked as not a plugin. They're skipped by name in every folder; restore one to scan it again." />
+                        </StackPanel>
+                        <Border Classes="section">
+                            <StackPanel Spacing="6">
+                                <TextBlock Classes="meta" Text="Nothing removed from scanning."
+                                           IsVisible="{Binding !HasExcludedFiles}" />
+                                <ItemsControl ItemsSource="{Binding ExcludedFiles}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+                                                <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}"
+                                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                                                <Button Grid.Column="1" Classes="ghost" Padding="10,4" Margin="8,0,0,0"
+                                                        Content="Restore"
+                                                        Command="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).RestoreExcludedFileCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="Scan this file again" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

@@ -87,6 +87,7 @@ public partial class SettingsViewModel : ObservableObject
 
         RebuildTags();
         RebuildCategories();
+        RebuildExcludedFiles();
     }
 
     // ---- about ----------------------------------------------------------------
@@ -221,6 +222,34 @@ public partial class SettingsViewModel : ObservableObject
         _library.CustomScanFolders = ScanFolders.ToList();
         Save();
         LibraryReloadRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Files removed from scanning (a detail window's Files tab, or "Not a plugin").</summary>
+    public ObservableCollection<string> ExcludedFiles { get; } = new();
+
+    public bool HasExcludedFiles => ExcludedFiles.Count > 0;
+
+    private void RebuildExcludedFiles()
+    {
+        ExcludedFiles.Clear();
+        foreach (var name in _main.ExcludedFileNames)
+        {
+            ExcludedFiles.Add(name);
+        }
+        OnPropertyChanged(nameof(HasExcludedFiles));
+    }
+
+    /// <summary>Restore: the file is scanned again and the library rescans.</summary>
+    [RelayCommand]
+    private async Task RestoreExcludedFileAsync(string? fileName)
+    {
+        if (fileName is null)
+        {
+            return;
+        }
+
+        await _main.RestoreExcludedFileAsync(fileName);
+        RebuildExcludedFiles();
     }
 
     // ---- tags ---------------------------------------------------------------

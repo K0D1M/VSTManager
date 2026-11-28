@@ -2609,6 +2609,25 @@ public partial class MainViewModel : ObservableObject
         return true;
     }
 
+    /// <summary>File names removed from scanning (Settings → Scanning lists them for restoring).</summary>
+    public IReadOnlyList<string> ExcludedFileNames => _exclusionList.UserExclusions;
+
+    /// <summary>
+    /// Settings → Scanning → Restore: puts a removed file back on the scan list and rescans so it
+    /// shows up again. Goes through this view model's own exclusion list on purpose — it is held
+    /// in memory and saved whole, so editing the file behind its back gets overwritten.
+    /// </summary>
+    public async Task<bool> RestoreExcludedFileAsync(string fileName)
+    {
+        if (!_exclusionList.Restore(fileName))
+        {
+            return false;
+        }
+
+        await LoadAsync();
+        return true;
+    }
+
     /// <summary>Excludes every installed copy of a plugin from future scans, then rescans.</summary>
     public async Task<bool> MarkAsNotAPluginAsync(PluginCardViewModel? card)
     {
