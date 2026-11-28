@@ -1,6 +1,4 @@
 .vs/
-/src/VstManager.App/bin
-/src/VstManager.App/obj
 /src/VstManager.Core/bin
 /src/VstManager.Core/obj
 /src/VstManager.Ui/obj

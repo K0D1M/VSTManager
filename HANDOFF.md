@@ -1,14 +1,14 @@
 # VST Manager — Handoff
 
-_Last updated: 2026-10-12. Version in csproj: **1.8.3**. Repo: `K0D1M/VSTManager` (public)._
+_Last updated: 2026-10-12. Version in csproj: **1.8.5**. Repo: `K0D1M/VSTManager` (public)._
 
 VST Manager scans the user's audio plugins (VST2, VST3, AAX, CLAP, AU), groups the copies of
 each plugin into one card, looks up newer versions online (KVR), and lets the user tag,
 categorise, favourite, hide and file them into folders. Settings can sync through the cloud
 (MEGA or Google Drive).
 
-There are **two desktop apps over one shared core**. Almost all recent work is in the
-cross-platform Avalonia app; the WPF app is the original Windows-only app and is kept working.
+It is **one desktop app** (Avalonia, Windows + macOS) over a shared core. The original WPF app
+(`src/VstManager.App`) was dropped as obsolete on 2026-11-28; it is still in git history.
 
 ---
 
@@ -21,9 +21,8 @@ VstManager/
 │  ├─ VstManager.Ui/                   net10.0 — Avalonia 12.1.1 app (Windows + macOS). MAIN APP.
 │  ├─ VstManager.Ui.WindowsNotifications/  net10.0-windows10.0.19041.0 — native Windows toasts,
 │  │                                    built by VstManager.Ui and loaded only on Windows.
-│  └─ VstManager.App/                  net10.0-windows — original WPF app (Windows only).
 ├─ build/        macOS packaging + icon scripts and icon master PNG
-├─ artifacts/    publish output (gitignored)
+├─ artifacts/    macOS .app bundles from build/make-app.py only (gitignored)
 ├─ tests/        only stale bin/obj — there are currently NO tests
 └─ VstManager.slnx
 ```
@@ -49,14 +48,15 @@ User data (shared by both apps): `%APPDATA%\VstManager\` (macOS: `~/.config/VstM
 dotnet build src/VstManager.Ui                       # Debug, Windows
 dotnet build -r osx-arm64 src/VstManager.Ui          # proves it compiles for macOS (cannot run here)
 dotnet build -c Release src/VstManager.Ui
-dotnet build src/VstManager.App                      # WPF app — build it after any Core change
-dotnet publish src/VstManager.Ui -c Release -r win-x64 --self-contained true -o artifacts/win-x64
+dotnet publish src/VstManager.Ui -c Release -r win-x64 --self-contained true
+# → src/VstManager.Ui/bin/Release/net10.0/win-x64/publish/ (the Inno Setup script packages this)
 ```
 
 - **Kill the running app before building** (`taskkill //F //IM VstManager.Ui.exe //T`) or the
   copy step fails with a locked DLL.
-- The user usually runs the **self-contained publish** (`artifacts/win-x64/VstManager.Ui.exe`) or
-  the Release build — after a change, republish/rebuild Release too, not just Debug.
+- The user runs the **self-contained publish**
+  (`src/VstManager.Ui/bin/Release/net10.0/win-x64/publish/VstManager.Ui.exe`) — after a change,
+  republish, not just Debug. No custom output folder (`-o`): the default is what's used.
 - **NoStatus variant**: `-p:NoLicenseStatus=true` compiles out the Legit/Cracked feature.
   C# uses `#if !NO_LICENSE_STATUS`; XAML uses `<!--#if LICENSE_STATUS-->…<!--#else-->…<!--#endif-->`
   comment markers that an MSBuild step strips before Avalonia compiles (output in
@@ -108,10 +108,6 @@ MVVM with CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`); comp
 - **Services/**: UpdateChecker (GitHub releases, progress download), NotificationService,
   TrayIconService, AutostartService, Reveal, UiScale.
 
-### WPF app (`src/VstManager.App`)
-Original app; shares Core and the same data files. Gets only Core-level fixes plus a few ports
-(AAX/CLAP scanning and labels, version-pin fix). It does **not** have categories, sidebar, AU, etc.
-
 ---
 
 ## 4. Current state (what exists and works)
@@ -162,8 +158,8 @@ field; new app icon (plug "V" on an orange gradient tile).
 - Secrets: `MegaS4Config.cs` contains live S4 keys committed to the **public** repo (user chose to
   keep them; env vars `VSTMANAGER_S4_*` override). Google client secret is gitignored and loaded
   from env / `%APPDATA%\VstManager\google-client.json` / embedded copy.
-- Settings live in the shared `library.json`; any new field must be additive and optional so the
-  WPF app (and older builds) still open the file.
+- Settings live in `library.json`; any new field must be additive and optional so older builds
+  still open the file.
 
 ---
 
@@ -172,7 +168,6 @@ field; new app icon (plug "V" on an orange gradient tile).
   (1024 px) + `src/VstManager.Ui/Assets/app-icon.ico` (16–256). `build/make-icns.py` → `Assets/app-icon.icns`.
   Colours: tile gradient `#FB923C → #F97316 → #C2410C`, plug body `#1B1206`, prongs `#FFF7ED`.
 - `Assets/app-mark.png` (128 px) is the sidebar logo.
-- The WPF app still uses its old icon (`VstManager.App/app-icon.ico`).
 - Design canvases (private claude.ai artifacts): "Main Window Sidebar", "VST Manager Logo",
   "Update Available Window".
 
@@ -180,7 +175,7 @@ field; new app icon (plug "V" on an orange gradient tile).
 
 ## 7. Verification approach used
 No automated tests exist. Changes were verified by:
-- building Windows Debug + `-r osx-arm64` + Release + WPF;
+- building Windows Debug + `-r osx-arm64` + Release;
 - **headless Avalonia renders** (a scratch console project referencing `VstManager.Ui` with
   `Avalonia.Headless` + `Avalonia.Skia`, `CaptureRenderedFrame()`) — used instead of screenshots;
 - small Core probes against real files (scanner counts, version diffs, pin rule);
@@ -202,7 +197,6 @@ ignored via `/artifacts`.
 3. **Align counts** (sidebar "Updates available" vs status line) if the user wants one number.
 4. **Clear remaining current-version pins** in bulk (offer a Settings → Data action), or leave
    to per-plugin Re-detect.
-5. **WPF parity** decisions: new icon, sidebar, categories — or formally freeze WPF.
 6. **macOS verification** when a Mac is available: scanning (`.component`/`.vst3`/`.vst`/`.clap`
    bundles), Info.plist versions, curl lookups, notifications, autostart, `.app` launch,
    code-signing (`codesign --deep -s -`, quarantine removal).

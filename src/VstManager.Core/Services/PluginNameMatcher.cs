@@ -43,14 +43,17 @@ public class PluginNameMatcher
         }
 
         // Handles installed filenames that bake the vendor name in as a prefix,
-        // e.g. "FabFilter Saturn 2.vst3" matching the catalog entry "Saturn 2".
+        // e.g. "FabFilter Saturn 2.vst3" matching the catalog entry "Saturn 2". The entry has to
+        // start at a word boundary of the found name: "ValhallaSupermassive" merely ends in
+        // "massive" mid-word and must not be filed as Native Instruments' "Massive".
         var vendorPrefixMatch = catalogList
             .Where(entry =>
             {
                 var normalizedEntry = Normalize(entry.Name);
                 return normalizedEntry.Length >= MinVendorPrefixMatchLength
                        && normalizedFound.EndsWith(normalizedEntry, StringComparison.Ordinal)
-                       && normalizedFound.Length > normalizedEntry.Length;
+                       && normalizedFound.Length > normalizedEntry.Length
+                       && StartsAtWordBoundary(foundName, normalizedEntry);
             })
             .OrderByDescending(entry => Normalize(entry.Name).Length)
             .FirstOrDefault();
@@ -85,6 +88,28 @@ public class PluginNameMatcher
             })
             .OrderByDescending(entry => Normalize(entry.Name).Length)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// True when some word of <paramref name="foundName"/> — text after a space, '-', '_', '.' or
+    /// at a lowercase→uppercase step ("FabFilterSaturn") — normalizes to exactly the entry.
+    /// </summary>
+    private static bool StartsAtWordBoundary(string foundName, string normalizedEntry)
+    {
+        for (var i = 1; i < foundName.Length; i++)
+        {
+            var previous = foundName[i - 1];
+            var current = foundName[i];
+            var boundary = !char.IsLetterOrDigit(previous)
+                           || (char.IsLower(previous) && char.IsUpper(current));
+
+            if (boundary && char.IsLetterOrDigit(current) && Normalize(foundName[i..]) == normalizedEntry)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static string Normalize(string name)

@@ -199,8 +199,22 @@ public partial class MainWindow : Window
     /// <summary>Below this content width the sidebar drops to its icon rail so the grid keeps room.</summary>
     private const double NarrowWindowWidth = 1000;
 
-    private void UpdateSidebarForWidth() =>
-        _vm.IsWindowNarrow = ClientSize.Width / UiScale.Factor < NarrowWindowWidth;
+    /// <summary>Below this content width the toolbar's buttons show icons only, so it stays one row.</summary>
+    private const double CompactToolbarWidth = 1180;
+
+    private void UpdateSidebarForWidth()
+    {
+        var width = ClientSize.Width / UiScale.Factor;
+        _vm.IsWindowNarrow = width < NarrowWindowWidth;
+        _vm.IsToolbarCompact = width < CompactToolbarWidth;
+    }
+
+    /// <summary>The search box's ×: clears the text and leaves the caret in the box.</summary>
+    private void ClearSearch_Click(object? sender, RoutedEventArgs e)
+    {
+        _vm.ClearSearchCommand.Execute(null);
+        SearchBox.Focus();
+    }
 
     // ---- motion ---------------------------------------------------------------------------
     // Hover lifts, density resizes and the sidebar pill are XAML transitions; what lives here is
@@ -862,6 +876,14 @@ public partial class MainWindow : Window
         // is in the search box, exactly as it does in a browser.
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && TryHandleZoomKey(e.Key))
         {
+            e.Handled = true;
+            return;
+        }
+
+        // Esc in the search box clears it (same as its ×) while there is something to clear.
+        if (e.Key == Key.Escape && ReferenceEquals(e.Source, SearchBox) && !string.IsNullOrEmpty(_vm.SearchText))
+        {
+            _vm.ClearSearchCommand.Execute(null);
             e.Handled = true;
             return;
         }

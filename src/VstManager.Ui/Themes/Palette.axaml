@@ -31,6 +31,8 @@
             <Color x:Key="DangerColor">#FFF87171</Color>
             <Color x:Key="UnclassifiedColor">#FF64748B</Color>
             <Color x:Key="OutdatedColor">#FFF59E0B</Color>
+            <Color x:Key="UpdateChipForegroundColor">#FFFBBF24</Color>
+            <Color x:Key="UpdateChipBackgroundColor">#24F59E0B</Color>
 
             <!-- Hover/pressed washes. Light-on-dark here, dark-on-light in the other variant,
                  so the same key reads correctly in both rather than needing per-view triggers. -->
@@ -62,6 +64,8 @@
             <Color x:Key="DangerColor">#FFDC2626</Color>
             <Color x:Key="UnclassifiedColor">#FF64748B</Color>
             <Color x:Key="OutdatedColor">#FFD97706</Color>
+            <Color x:Key="UpdateChipForegroundColor">#FF92400E</Color>
+            <Color x:Key="UpdateChipBackgroundColor">#FFFEF3C7</Color>
 
             <Color x:Key="OverlayHoverColor">#0F000000</Color>
             <Color x:Key="OverlayPressedColor">#1A000000</Color>
@@ -94,6 +98,8 @@
     <SolidColorBrush x:Key="DangerBrush" Color="{DynamicResource DangerColor}" />
     <SolidColorBrush x:Key="UnclassifiedBrush" Color="{DynamicResource UnclassifiedColor}" />
     <SolidColorBrush x:Key="OutdatedBrush" Color="{DynamicResource OutdatedColor}" />
+    <SolidColorBrush x:Key="UpdateChipForegroundBrush" Color="{DynamicResource UpdateChipForegroundColor}" />
+    <SolidColorBrush x:Key="UpdateChipBackgroundBrush" Color="{DynamicResource UpdateChipBackgroundColor}" />
     <SolidColorBrush x:Key="OverlayHoverBrush" Color="{DynamicResource OverlayHoverColor}" />
     <SolidColorBrush x:Key="OverlayPressedBrush" Color="{DynamicResource OverlayPressedColor}" />
     <SolidColorBrush x:Key="MegaGlyphFillBrush" Color="{DynamicResource MegaGlyphFillColor}" />

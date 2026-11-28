@@ -622,7 +622,50 @@
                     <TextBlock Text="{Binding PageTitle}" FontSize="22" FontWeight="Bold"
                                Foreground="{DynamicResource TextPrimaryBrush}" />
                 </StackPanel>
-                <TextBlock Classes="subtitle" Text="{Binding StatusLine}" />
+                <!-- Info chips: each count jumps to the view it describes. Zero counts hide; the
+                     "shown" chip appears only while the user is narrowing the list. -->
+                <WrapPanel Margin="0,8,0,0" ItemSpacing="8" LineSpacing="6">
+                    <Button Classes="statChip narrowed" IsVisible="{Binding IsNarrowed}"
+                            Command="{Binding ClearNarrowingCommand}"
+                            ToolTip.Tip="Clear the search and all filters">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="chipIcon" Data="{StaticResource IconFunnel}"
+                                  Fill="{Binding $parent[Button].Foreground}" StrokeThickness="0" />
+                            <TextBlock Text="{Binding ShownCount}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <TextBlock Text="shown · Clear" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="statChip" IsVisible="{Binding HasInstalledChip}"
+                            Command="{Binding ShowInstalledCommand}"
+                            ToolTip.Tip="Plugins installed on this machine — show them all">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="chipIcon" Data="{StaticResource IconCheck}"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                            <TextBlock Text="{Binding InstalledCount}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <TextBlock Text="installed" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="statChip updates" IsVisible="{Binding HasUpdatesChip}"
+                            Command="{Binding ShowUpdatesCommand}"
+                            ToolTip.Tip="Plugins with a newer version available — show them">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="chipIcon" Data="{StaticResource IconUpdateArrow}"
+                                  Stroke="{Binding $parent[Button].Foreground}" />
+                            <TextBlock Text="{Binding UpdatesCount}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <TextBlock Text="updates" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Classes="statChip muted" IsVisible="{Binding HasRememberedChip}"
+                            Command="{Binding ShowRememberedCommand}"
+                            ToolTip.Tip="Plugins no longer installed, kept so their settings survive a reinstall — show them">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Path Classes="chipIcon" Data="{StaticResource IconRemembered}" StrokeThickness="0"
+                                  Width="15" Height="NaN" Fill="{Binding $parent[Button].Foreground}" />
+                            <TextBlock Text="{Binding RememberedCount}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+                            <TextBlock Text="remembered" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
@@ -656,21 +699,44 @@
                         ToolTip.Tip="Quit VST Manager">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <TextBlock Text="⏻" FontSize="15" VerticalAlignment="Center" />
-                        <TextBlock Text="Quit" VerticalAlignment="Center" />
+                        <TextBlock Text="Quit" VerticalAlignment="Center" IsVisible="{Binding !IsToolbarCompact}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
         </Grid>
 
-        <!-- Toolbar. Wraps rather than clips, so a narrow window stacks its groups. -->
-        <WrapPanel Grid.Row="1" Margin="20,0,20,10" ItemSpacing="10" LineSpacing="10">
+        <!-- Toolbar: one row. The search column grows up to 560 px; whatever is left goes to
+             the spacer before the right-hand group. Below ~1180 px of content the buttons drop
+             their labels (IsToolbarCompact) instead of wrapping. -->
+        <Grid Grid.Row="1" Margin="20,0,20,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="180" MaxWidth="560" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="10" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
 
-            <TextBox Classes="search" Width="280"
+            <TextBox x:Name="SearchBox" Grid.Column="0" Classes="search" Height="38"
+                     VerticalContentAlignment="Center"
                      PlaceholderText="Search plugins or vendors…"
-                     Text="{Binding SearchText}" />
+                     Text="{Binding SearchText}">
+                <TextBox.InnerLeftContent>
+                    <Path Classes="toolbarIcon" Data="{StaticResource IconSearch}" Margin="2,0,8,0"
+                          Stroke="{DynamicResource TextSecondaryBrush}" />
+                </TextBox.InnerLeftContent>
+                <TextBox.InnerRightContent>
+                    <Button Classes="searchClear" Click="ClearSearch_Click"
+                            IsVisible="{Binding SearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            ToolTip.Tip="Clear the search (Esc)">
+                        <Path Data="{StaticResource IconClose}" Width="10" Height="10" Stretch="Uniform"
+                              StrokeThickness="2.6" StrokeLineCap="Round"
+                              Stroke="{DynamicResource TextPrimaryBrush}" />
+                    </Button>
+                </TextBox.InnerRightContent>
+            </TextBox>
 
             <!--#if LICENSE_STATUS-->
-            <Border Classes="segmentGroup">
+            <Border Grid.Column="1" Classes="segmentGroup" Margin="10,0,0,0">
                 <StackPanel Orientation="Horizontal" Spacing="2">
                     <RadioButton Classes="segment all" GroupName="mode" Content="All"
                                  IsChecked="{Binding IsModeAll}"
@@ -681,7 +747,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Path Classes="segmentIcon" Data="{StaticResource IconCheck}"
                                   Stroke="{Binding #LegitSegment.Foreground}" />
-                            <TextBlock Text="Legit" />
+                            <TextBlock Text="Legit" IsVisible="{Binding !IsToolbarCompact}" />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton x:Name="CrackedSegment" Classes="segment cracked" GroupName="mode"
@@ -690,95 +756,63 @@
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <Path Classes="segmentIcon" Data="{StaticResource IconSkull}"
                                   Stroke="{Binding #CrackedSegment.Foreground}" />
-                            <TextBlock Text="Cracked" />
+                            <TextBlock Text="Cracked" IsVisible="{Binding !IsToolbarCompact}" />
                         </StackPanel>
                     </RadioButton>
                 </StackPanel>
             </Border>
             <!--#endif-->
 
-            <Border Classes="segmentGroup">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <!-- Two-way IsChecked rather than a Command: RadioButton does not invoke
-                         Command on a programmatic Select(), and a OneWay binding fights the
-                         click. Binding the state directly makes both paths agree. -->
-                    <RadioButton Classes="segment plain" GroupName="layout" Content="▦  Grid"
-                                 IsChecked="{Binding IsGrid}"
-                                 ToolTip.Tip="Grid view" />
-                    <RadioButton Classes="segment plain" GroupName="layout" Content="☰  List"
-                                 IsChecked="{Binding IsList}"
-                                 ToolTip.Tip="List view" />
-                </StackPanel>
-            </Border>
-
-            <Border Classes="segmentGroup">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                    <RadioButton Classes="segment plain" GroupName="density"
-                                 IsChecked="{Binding IsCompact}" ToolTip.Tip="Compact cards">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Panel Width="16" Height="16" VerticalAlignment="Center">
-                                <Rectangle Width="7" Height="7" RadiusX="1.6" RadiusY="1.6"
-                                           StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
-                            </Panel>
-                            <TextBlock Text="Compact" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment plain" GroupName="density"
-                                 IsChecked="{Binding IsDefaultDensity}" ToolTip.Tip="Default cards">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Panel Width="16" Height="16" VerticalAlignment="Center">
-                                <Rectangle Width="10.4" Height="10.4" RadiusX="2" RadiusY="2"
-                                           StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
-                            </Panel>
-                            <TextBlock Text="Default" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton Classes="segment plain" GroupName="density"
-                                 IsChecked="{Binding IsLarge}" ToolTip.Tip="Large cards">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <Panel Width="16" Height="16" VerticalAlignment="Center">
-                                <Rectangle Width="14" Height="14" RadiusX="2.4" RadiusY="2.4"
-                                           StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
-                            </Panel>
-                            <TextBlock Text="Large" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </RadioButton>
-                </StackPanel>
-            </Border>
-
-            <!-- SelectedValue is bound straight to the Sort enum property (SelectedValueBinding
-                 picks it off each item's Tag, set here to the enum member itself rather than its
-                 string name), so this is a genuine two-way binding rather than an event handler —
-                 the same reason WPF's own sort control (RadioButtons bound to SortOption via
-                 EnumEqualsConverter) never needed separate code to restore the persisted choice on
-                 launch: a live two-way binding re-reads the current value from the view model as
-                 soon as it exists, with nothing extra to wire up in either direction. -->
-            <!-- Filter popup: Status/Format/Tags narrowing, matching WPF's dedicated Filter
-                 button — previously absent from this project entirely (only the Favourites/
-                 Updates/Hidden toggles below existed). IconFunnel is a filled silhouette (WPF's
-                 Styles.xaml:29), not a stroke icon, so Fill tracks the toggle's own Foreground
-                 the same way the Legit/Cracked segment icons do. -->
-            <!-- The dot badge is a separate visual from :checked (already "popup is open" —
-                 see Controls.axaml) so the two states — filter applied vs. popup open — never
-                 fight over the same style hook. Subtle by design (a small dot, not the
-                 accent-fill filterToggle chips use below): this button can be "on" from several
-                 independent things at once (Status/Format/Tags/Hidden), so a full color swap
-                 would read as louder than warranted. -->
-            <Panel>
-                <ToggleButton x:Name="FilterToggle" Classes="ghost" Padding="10,5"
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                <ToggleButton x:Name="FilterToggle" Classes="toolbarButton"
+                              Classes.active="{Binding IsAnyFilterActive}"
                               ToolTip.Tip="Narrow the list by status, format, tags and more">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Path Data="{StaticResource IconFunnel}" Stretch="Uniform" Width="13" Height="13"
-                              Fill="{Binding #FilterToggle.Foreground}" />
-                        <TextBlock Text="Filter" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Path Data="{StaticResource IconFunnel}" Stretch="Uniform" Width="14" Height="14"
+                              VerticalAlignment="Center" Fill="{Binding #FilterToggle.Foreground}" />
+                        <TextBlock Text="Filter" VerticalAlignment="Center" IsVisible="{Binding !IsToolbarCompact}" />
+                        <Border IsVisible="{Binding IsAnyFilterActive}" MinWidth="18" Height="18" Padding="5,0"
+                                CornerRadius="9" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ActiveFilterCount}" FontSize="11" FontWeight="ExtraBold"
+                                       Foreground="#FFFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
                     </StackPanel>
                 </ToggleButton>
-                <Border Classes="filterDot" IsHitTestVisible="False" IsVisible="{Binding IsAnyFilterActive}"
-                        Width="7" Height="7" CornerRadius="4"
-                        Background="{DynamicResource AccentBrush}"
-                        HorizontalAlignment="Right" VerticalAlignment="Top"
-                        Margin="0,-2,-2,0" />
-            </Panel>
+
+                <ComboBox Classes="toolbarCombo" MinWidth="140"
+                          ToolTip.Tip="Sort order"
+                          SelectedValueBinding="{CompiledBinding Tag, x:DataType=ComboBoxItem}"
+                          SelectedValue="{Binding Sort}">
+                    <ComboBoxItem Content="Sort: Name" Tag="{x:Static vm:SortOption.Name}" />
+                    <ComboBoxItem Content="Sort: Vendor" Tag="{x:Static vm:SortOption.Vendor}" />
+                    <ComboBoxItem Content="Sort: Type" Tag="{x:Static vm:SortOption.Type}" />
+                    <ComboBoxItem Content="Sort: Date Added" Tag="{x:Static vm:SortOption.DateAdded}" />
+                    <ComboBoxItem Content="Sort: Updates" Tag="{x:Static vm:SortOption.UpdateStatus}" />
+                </ComboBox>
+
+                <ToggleButton Classes="sortDir" IsChecked="{Binding SortDescending}"
+                              ToolTip.Tip="Reverse the sort order (lit while reversed)">
+                    <Path Classes="toolbarIcon" Data="{StaticResource IconSortReverse}"
+                          Stroke="{Binding $parent[ToggleButton].Foreground}" />
+                </ToggleButton>
+
+                <!-- View: layout and card size together, one button instead of two segment rows. -->
+                <ToggleButton x:Name="ViewToggle" Classes="toolbarButton"
+                              ToolTip.Tip="Layout and card size">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <Panel Width="15" Height="15" VerticalAlignment="Center">
+                            <Path Classes="toolbarIcon" Data="{StaticResource IconGrid}" IsVisible="{Binding IsGrid}"
+                                  Stroke="{Binding #ViewToggle.Foreground}" />
+                            <Path Classes="toolbarIcon" Data="{StaticResource IconList}" IsVisible="{Binding IsList}"
+                                  Stroke="{Binding #ViewToggle.Foreground}" />
+                        </Panel>
+                        <TextBlock Text="{Binding ViewLabel}" VerticalAlignment="Center" IsVisible="{Binding !IsToolbarCompact}" />
+                        <Path Data="{StaticResource IconChevronDown}" Width="10" Height="10" Stretch="Uniform"
+                              StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
+                              Stroke="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </ToggleButton>
+            </StackPanel>
 
             <Popup PlacementTarget="{Binding #FilterToggle}"
                    Placement="Bottom" IsOpen="{Binding #FilterToggle.IsChecked, Mode=TwoWay}"
@@ -868,22 +902,66 @@
                 </Border>
             </Popup>
 
-            <ComboBox MinWidth="150" VerticalAlignment="Center"
-                      ToolTip.Tip="Sort order"
-                      SelectedValueBinding="{CompiledBinding Tag, x:DataType=ComboBoxItem}"
-                      SelectedValue="{Binding Sort}">
-                <ComboBoxItem Content="Sort: Name" Tag="{x:Static vm:SortOption.Name}" />
-                <ComboBoxItem Content="Sort: Vendor" Tag="{x:Static vm:SortOption.Vendor}" />
-                <ComboBoxItem Content="Sort: Type" Tag="{x:Static vm:SortOption.Type}" />
-                <ComboBoxItem Content="Sort: Date Added" Tag="{x:Static vm:SortOption.DateAdded}" />
-                <ComboBoxItem Content="Sort: Updates" Tag="{x:Static vm:SortOption.UpdateStatus}" />
-            </ComboBox>
-
-            <ToggleButton Classes="sortDir" IsChecked="{Binding SortDescending}"
-                          ToolTip.Tip="Reverse the sort order (lit while reversed)">
-                <TextBlock Text="⇅" FontSize="14" FontWeight="SemiBold" />
-            </ToggleButton>
-        </WrapPanel>
+            <Popup PlacementTarget="{Binding #ViewToggle}"
+                   Placement="BottomEdgeAlignedRight" IsOpen="{Binding #ViewToggle.IsChecked, Mode=TwoWay}"
+                   IsLightDismissEnabled="True" Opened="OnPopupOpened">
+                <Border Classes="section" Width="300" Margin="0,6,0,0" Padding="14">
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="LAYOUT" Classes="meta" FontWeight="Bold" LetterSpacing="1.2" />
+                        <Border Classes="segmentGroup" HorizontalAlignment="Stretch">
+                            <!-- Two-way IsChecked rather than a Command: RadioButton does not invoke
+                                 Command on a programmatic Select(), and a OneWay binding fights the
+                                 click. Binding the state directly makes both paths agree. -->
+                            <UniformGrid Columns="2">
+                                <RadioButton Classes="segment plain" GroupName="layout" HorizontalAlignment="Stretch" IsChecked="{Binding IsGrid}" ToolTip.Tip="Grid view">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Path Classes="toolbarIcon" Width="13" Height="13" Data="{StaticResource IconGrid}"
+                                              Stroke="{Binding $parent[RadioButton].Foreground}" />
+                                        <TextBlock Text="Grid" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Classes="segment plain" GroupName="layout" HorizontalAlignment="Stretch" IsChecked="{Binding IsList}" ToolTip.Tip="List view">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Path Classes="toolbarIcon" Width="13" Height="13" Data="{StaticResource IconList}"
+                                              Stroke="{Binding $parent[RadioButton].Foreground}" />
+                                        <TextBlock Text="List" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
+                        </Border>
+                        <TextBlock Text="CARD SIZE" Classes="meta" FontWeight="Bold" LetterSpacing="1.2" Margin="0,6,0,0" />
+                        <Border Classes="segmentGroup" HorizontalAlignment="Stretch">
+                            <UniformGrid Columns="3">
+                                <RadioButton Classes="segment plain" GroupName="density" HorizontalAlignment="Stretch" IsChecked="{Binding IsCompact}"
+                                             Padding="6,6" FontSize="13" ToolTip.Tip="Compact cards">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <Rectangle Width="7" Height="7" RadiusX="1.6" RadiusY="1.6" VerticalAlignment="Center"
+                                                   StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
+                                        <TextBlock Text="Compact" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Classes="segment plain" GroupName="density" HorizontalAlignment="Stretch" IsChecked="{Binding IsDefaultDensity}"
+                                             Padding="6,6" FontSize="13" ToolTip.Tip="Default cards">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2" VerticalAlignment="Center"
+                                                   StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
+                                        <TextBlock Text="Default" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Classes="segment plain" GroupName="density" HorizontalAlignment="Stretch" IsChecked="{Binding IsLarge}"
+                                             Padding="6,6" FontSize="13" ToolTip.Tip="Large cards">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <Rectangle Width="13" Height="13" RadiusX="2.4" RadiusY="2.4" VerticalAlignment="Center"
+                                                   StrokeThickness="1.6" Stroke="{Binding $parent[RadioButton].Foreground}" />
+                                        <TextBlock Text="Large" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </UniformGrid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Popup>
+        </Grid>
 
         <!-- Selection bar, only while something is selected. ................ -->
         <Border Grid.Row="3" Margin="20,0,20,10" Padding="12,8"

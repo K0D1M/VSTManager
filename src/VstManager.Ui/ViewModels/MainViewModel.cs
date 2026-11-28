@@ -69,7 +69,11 @@ public enum InstalledFilterOption
 {
     All,
     InstalledOnly,
-    NotInstalledOnly
+    NotInstalledOnly,
+
+    /// <summary>Only plugins that were installed and later removed — the "remembered" chip's
+    /// target. NotInstalledOnly also lists catalog entries never installed.</summary>
+    RememberedOnly
 }
 
 /// <summary>Which plugin format the Filter popup narrows to.</summary>
@@ -715,6 +719,7 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnDensityChanged(ViewDensity value)
     {
+        OnPropertyChanged(nameof(ViewLabel));
         _library.ViewDensity = value.ToString();
         SaveLibrary();
         OnPropertyChanged(nameof(IsCompact));
@@ -724,6 +729,7 @@ public partial class MainViewModel : ObservableObject
 
     partial void OnLayoutChanged(LayoutMode value)
     {
+        OnPropertyChanged(nameof(ViewLabel));
         _library.LayoutMode = value.ToString();
         SaveLibrary();
         OnPropertyChanged(nameof(IsGrid));
@@ -3050,6 +3056,90 @@ public partial class MainViewModel : ObservableObject
         return common.Count > 0 ? string.Join(' ', common) : null;
     }
 
+    // ---- toolbar & info chips -------------------------------------------------
+
+    /// <summary>Set by the window below ~1180 px of content: toolbar buttons drop their labels.</summary>
+    [ObservableProperty]
+    private bool _isToolbarCompact;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInstalledChip))]
+    private int _installedCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUpdatesChip))]
+    private int _updatesCount;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasRememberedChip))]
+    private int _rememberedCount;
+
+    [ObservableProperty]
+    private int _shownCount;
+
+    public bool HasInstalledChip => InstalledCount > 0;
+    public bool HasUpdatesChip => UpdatesCount > 0;
+    public bool HasRememberedChip => RememberedCount > 0;
+
+    /// <summary>The user is narrowing the list (search, Filter popup, Legit/Cracked): the
+    /// "N shown · Clear" chip appears and clears all of it.</summary>
+    public bool IsNarrowed => !string.IsNullOrWhiteSpace(SearchText) || IsAnyFilterActive
+#if !NO_LICENSE_STATUS
+        || Mode != ManagementMode.All
+#endif
+        ;
+
+    /// <summary>How many Filter-popup settings are active — the number on the Filter button.</summary>
+    public int ActiveFilterCount =>
+        (InstalledFilter != InstalledFilterOption.InstalledOnly ? 1 : 0)
+        + (FormatFilter != FormatFilterOption.All ? 1 : 0)
+        + SelectedTagFilterIds.Count
+        + (ShowHidden ? 1 : 0);
+
+    public string SortLabel => Sort switch
+    {
+        SortOption.Vendor => "Vendor",
+        SortOption.Type => "Type",
+        SortOption.DateAdded => "Date added",
+        SortOption.UpdateStatus => "Updates",
+        _ => "Name"
+    };
+
+    public string ViewLabel => $"{(IsGrid ? "Grid" : "List")} · {Density}";
+
+    /// <summary>The search box's × (and Esc in it): clears the text only.</summary>
+    [RelayCommand]
+    private void ClearSearch() => SearchText = string.Empty;
+
+    /// <summary>"N shown · Clear": search, Legit/Cracked and every Filter-popup setting back to default.</summary>
+    [RelayCommand]
+    private void ClearNarrowing()
+    {
+        ResetFilters();
+        ClearTagFilter();
+        ClearFilters();
+    }
+
+    /// <summary>"N installed" chip: every installed plugin.</summary>
+    [RelayCommand]
+    private void ShowInstalled()
+    {
+        IsViewAll = true;
+        InstalledFilter = InstalledFilterOption.InstalledOnly;
+    }
+
+    /// <summary>"N updates" chip: the Updates available view.</summary>
+    [RelayCommand]
+    private void ShowUpdates() => IsViewUpdates = true;
+
+    /// <summary>"N remembered" chip: plugins no longer on disk.</summary>
+    [RelayCommand]
+    private void ShowRemembered()
+    {
+        IsViewAll = true;
+        InstalledFilter = InstalledFilterOption.RememberedOnly;
+    }
+
     private void ApplyFilters()
     {
         // Bundles are aggregates of their members, which actions update directly.
@@ -3137,6 +3227,7 @@ public partial class MainViewModel : ObservableObject
             {
                 InstalledFilterOption.InstalledOnly => p.IsInstalled,
                 InstalledFilterOption.NotInstalledOnly => !p.IsInstalled,
+                InstalledFilterOption.RememberedOnly => p.IsRemembered,
                 _ => true
             })
             && (FormatFilter switch
@@ -3418,6 +3509,15 @@ public partial class MainViewModel : ObservableObject
         var installed = _all.Count(p => p.IsInstalled);
         var outdated = _all.Count(p => p.IsOutdated);
         var remembered = _all.Count(p => p.IsRemembered);
+
+        InstalledCount = installed;
+        RememberedCount = remembered;
+        UpdatesCount = ViewCountUpdates;   // matches what the Updates view (the chip's target) shows
+        ShownCount = Plugins.Count;
+        OnPropertyChanged(nameof(IsNarrowed));
+        OnPropertyChanged(nameof(ActiveFilterCount));
+        OnPropertyChanged(nameof(SortLabel));
+        OnPropertyChanged(nameof(ViewLabel));
 
         // "Installed" is the headline figure, matching the WPF header. Remembered entries
         // (uninstalled but still known) are counted separately rather than folded in — adding
