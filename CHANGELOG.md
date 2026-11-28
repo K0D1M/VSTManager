@@ -56,7 +56,7 @@ updates itself (Settings → About → Check for updates).
 - Classify choices apply to that plugin only, never widened by a main-window
   multi-selection.
 
-## [1.8.2] - 2026-10-11
+## [1.8.1] - 2026-10-11
 
 ### Added
 - Collapsible left sidebar with views (All, Favourites, Updates, Hidden) and the
@@ -70,5 +70,5 @@ updates itself (Settings → About → Check for updates).
 
 [1.8.5]: https://github.com/K0D1M/VSTManager/compare/v1.8.4...v1.8.5
 [1.8.4]: https://github.com/K0D1M/VSTManager/compare/v1.8.3...v1.8.4
-[1.8.3]: https://github.com/K0D1M/VSTManager/compare/v1.8.2...v1.8.3
-[1.8.2]: https://github.com/K0D1M/VSTManager/releases/tag/v1.8.2
+[1.8.3]: https://github.com/K0D1M/VSTManager/compare/v1.8.1...v1.8.3
+[1.8.1]: https://github.com/K0D1M/VSTManager/releases/tag/v1.8.1
